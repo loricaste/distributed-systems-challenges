@@ -10,8 +10,14 @@ import (
 	maelstrom "github.com/jepsen-io/maelstrom/demo/go"
 )
 
-// devi fare l'unmarshal di tutti i body :(
-
+// broadcast scrive , gossip legge. queste sono le responsabilità
+// i messaggi non hanno duplicati
+// dove siamo rimasti:
+// riga 47 la gestione dell' errore
+// riga 47 l'errore deve andare a scrivere nei failed messages
+// funzione retryFailed che recupera da failedmessages e rilancia
+// usa ricorsione o qualcosa che non blocchi la scrittura su failed intanto
+// implementare la funzione gossip che per ora è solo stub
 func main() {
 
 	counter := &atomic.Int64{}
@@ -19,6 +25,8 @@ func main() {
 	n := maelstrom.NewNode()
 
 	storedMessages := map[int64]any{}
+
+	failedMessages := map[int64]struct{}{}
 
 	var mu sync.Mutex
 
@@ -35,6 +43,13 @@ func main() {
 		mu.Lock()
 		storedMessages[counter.Add(1)] = body.Message
 		mu.Unlock()
+
+		for _, receivedCode := range n.NodeIDs() {
+			if receivedCode == n.ID() {
+				continue
+			}
+			n.Send(receivedCode, map[string]any{"type": "gossip", "message": body.Message})
+		}
 
 		return n.Reply(msg, map[string]any{
 			"type": "broadcast_ok",
@@ -66,6 +81,22 @@ func main() {
 
 		return n.Reply(msg, body)
 	})
+
+	n.Handle("gossip", func(msg maelstrom.Message) error {
+
+		nodes := n.NodeIDs()
+
+		body := map[string]any{
+			"type": "topology_ok",
+		}
+
+		return n.Reply(msg, body)
+	})
+
+	// func retryFailed() {
+	// 	//
+
+	// }
 
 	// Execute the node's message loop. This will run until STDIN is closed.
 	if err := n.Run(); err != nil {
