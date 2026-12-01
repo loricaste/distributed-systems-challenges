@@ -13,20 +13,22 @@ import (
 // broadcast scrive , gossip legge. queste sono le responsabilità
 // i messaggi non hanno duplicati
 // dove siamo rimasti:
-// riga 47 la gestione dell' errore
-// riga 47 l'errore deve andare a scrivere nei failed messages
-// funzione retryFailed che recupera da failedmessages e rilancia
-// usa ricorsione o qualcosa che non blocchi la scrittura su failed intanto
-// implementare la funzione gossip che per ora è solo stub
+// stiamo facendo la funzione retry failed che chiama send verso gossip
+// la logica riga 113 - 116 è sbagliata.
+// adesso in caso di errore mette false invece è l'opposto
+// oppure posso fare proprio un delete però devo comunque invertire con
+// se va tutto bene allora false / tolgo e in caso di errore true / lascio
 func main() {
 
 	counter := &atomic.Int64{}
 
 	n := maelstrom.NewNode()
 
+	// {1:1000 , 2 : 1001 , 3 : 1012}
 	storedMessages := map[int64]any{}
 
-	failedMessages := map[int64]struct{}{}
+	//{1: true,	3: true,	7: true, 	4: true,}
+	failedMessages := map[int64]bool{}
 
 	var mu sync.Mutex
 
@@ -44,11 +46,18 @@ func main() {
 		storedMessages[counter.Add(1)] = body.Message
 		mu.Unlock()
 
-		for _, receivedCode := range n.NodeIDs() {
-			if receivedCode == n.ID() {
+		for _, topologyNode := range n.NodeIDs() {
+			if topologyNode == n.ID() {
 				continue
 			}
-			n.Send(receivedCode, map[string]any{"type": "gossip", "message": body.Message})
+			if err :=
+				n.Send(topologyNode, map[string]any{
+					"type": "gossip", "message": body.Message}); err != nil {
+				mu.Lock()
+				failedMessages[int64(body.Message)] = true
+				mu.Unlock()
+			}
+
 		}
 
 		return n.Reply(msg, map[string]any{
@@ -93,10 +102,24 @@ func main() {
 		return n.Reply(msg, body)
 	})
 
-	// func retryFailed() {
-	// 	//
+	retryFailed := func() {
 
-	// }
+		mu.Lock()
+		for failedMessage, failed := range failedMessages {
+			for _, topologyNode := range n.NodeIDs() {
+				if topologyNode == n.ID() {
+					continue
+				}
+				if err :=
+					n.Send(topologyNode, map[string]any{
+						"type": "gossip", "message": failedMessage}); err != nil {
+					failedMessages[failedMessage] = false
+				}
+			}
+		}
+		mu.Unlock()
+
+	}
 
 	// Execute the node's message loop. This will run until STDIN is closed.
 	if err := n.Run(); err != nil {
