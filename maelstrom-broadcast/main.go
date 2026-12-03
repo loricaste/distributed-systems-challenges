@@ -58,7 +58,14 @@ func main() {
 				mu.Unlock()
 			}
 
+
 		}
+
+		// ritentare tutti i falliti con retryFailed
+			// se retryFailed cicla su tutti i falliti 
+			// questa rete di sicurezza tiene perchè 
+			// finchè c'è almeno un valore inviato arriva in fondo 
+
 
 		return n.Reply(msg, map[string]any{
 			"type": "broadcast_ok",
@@ -102,7 +109,56 @@ func main() {
 		return n.Reply(msg, body)
 	})
 
+
+
+
+
+
+	remainingFaileds := func() {
+
+		// blocco 
+		// copio remaining faileds 
+		// sblocco 
+		// restituisco i failed  
+
+
+	}
+	
+
+	addToFaileds := func() {
+
+		// blocco 
+		// aggiungo un elemento a failedmessages
+		// sblocco 
+
+	}
+
 	retryFailed := func() {
+
+		// definisco correctlySentMessages in cui 
+		// metto i messaggi che sono stati consegnati 
+		// correttamente a tutti i nodi 
+
+		// copio failedMessages con remainingFaileds 
+		// per ogni elemento di remainingFaileds
+			// e per ogni nodo che non sono io 
+				// invio 
+				// se c'è un errore break
+			// segno il messaggio in correctlySentMessages
+		// blocco failedMessages
+
+		// aggiorno in failedmessages segnando tutti 
+		// i messsaggi che sono stati correttamente inviati 
+
+		// sblocco failed messages 
+
+		// prendo i mancanti con remainingFaileds 
+		// se ne rimangono ancora 
+			// riprovo retryFailed
+
+
+
+
 
 		mu.Lock()
 		for failedMessage, failed := range failedMessages {
@@ -112,7 +168,7 @@ func main() {
 				}
 				if err :=
 					n.Send(topologyNode, map[string]any{
-						"type": "gossip", "message": failedMessage}); err != nil {
+						"type": "gossip", "message": failedMessage}); err == nil {
 					failedMessages[failedMessage] = false
 				}
 			}
