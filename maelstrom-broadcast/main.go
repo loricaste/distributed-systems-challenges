@@ -114,14 +114,24 @@ func main() {
 
 
 
-	remainingFaileds := func() {
+	remainingFaileds := func() []int64 {
 
 		// blocco 
 		// copio remaining faileds 
+		// tengo solo i valori da ritentare
 		// sblocco 
 		// restituisco i failed  
-
-
+		mu.Lock()
+		defer mu.Unlock()
+		
+		currentlyRemainingFaileds := make( []int64 , 0 , len(failedMessages) )
+		for message , failedStatus := range failedMessages {
+			if failedStatus {
+				currentlyRemainingFaileds = append(currentlyRemainingFaileds , message)
+			}
+		}
+		
+		return currentlyRemainingFaileds
 	}
 	
 
@@ -136,29 +146,29 @@ func main() {
 	retryFailed := func() {
 
 		// definisco correctlySentMessages in cui 
+		correctlySentMessages := []any{}
+
 		// metto i messaggi che sono stati consegnati 
 		// correttamente a tutti i nodi 
+		
+
 
 		// copio failedMessages con remainingFaileds 
+		actualFailedMessages := remainingFaileds() 
 		// per ogni elemento di remainingFaileds
 			// e per ogni nodo che non sono io 
 				// invio 
 				// se c'è un errore break
 			// segno il messaggio in correctlySentMessages
+		
 		// blocco failedMessages
-
 		// aggiorno in failedmessages segnando tutti 
 		// i messsaggi che sono stati correttamente inviati 
-
 		// sblocco failed messages 
 
 		// prendo i mancanti con remainingFaileds 
 		// se ne rimangono ancora 
 			// riprovo retryFailed
-
-
-
-
 
 		mu.Lock()
 		for failedMessage, failed := range failedMessages {
